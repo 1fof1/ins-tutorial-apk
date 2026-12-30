@@ -32,6 +32,12 @@ public class InsTutorialLauncher extends Activity {
     private static final int REQ_AUDIO = 73;
 
     public static String getGameDataPath() {
+        // getExternalFilesDir(null) is the storage API that scoped storage
+        // guarantees is readable/writable by this app without runtime
+        // permissions; a hand-built /storage/emulated/0/... string can be
+        // blocked on newer Android releases (seen on Android 16).
+        File dir = getExternalFilesDir(null);
+        if (dir != null) return dir.getAbsolutePath();
         File external = Environment.getExternalStorageDirectory();
         return external != null ? external.getPath() + "/Android/data/" + PKG + "/files" : "/sdcard/Android/data/" + PKG + "/files";
     }
@@ -65,6 +71,10 @@ public class InsTutorialLauncher extends Activity {
     private void launchGame() {
         String gamePath = getGameDataPath();
         File gameInfo = new File(gamePath, GAME_DIR + "/gameinfo.txt");
+        Log.i(TAG, "checking gameinfo: " + gameInfo.getAbsolutePath()
+                + " exists=" + gameInfo.exists() + " isFile=" + gameInfo.isFile()
+                + " canRead=" + gameInfo.canRead()
+                + " extState=" + Environment.getExternalStorageState());
         if (!gameInfo.isFile()) {
             String msg = "Game data not found: " + gameInfo.getAbsolutePath()
                     + "\nRun install_data.sh / install_data.bat first.";

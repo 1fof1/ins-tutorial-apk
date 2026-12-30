@@ -25,9 +25,10 @@ cp -f "$SRC_DIR"/src/me/nillerusr/*.java "$JAVA_OUT/me/nillerusr/"
 # in-place below (our own copy was removed to avoid AAPT duplicate resources).
 cp -rf "$SRC_DIR"/res/. "$RES_OUT"/
 
-# Upstream ships a values/build_info.xml whose last_commit string is not needed
-# by us, and PNG launcher icons that would shadow our vector ic_launcher.xml.
-rm -f "$RES_OUT/values/build_info.xml"
+# Upstream ships PNG launcher icons that would shadow our vector ic_launcher.xml.
+# Keep values/build_info.xml: the launcher Java reads R.string.last_commit and
+# R.string.deploy_branch from it (the old local strings.xml that duplicated
+# last_commit is gone, so there is no longer any AAPT duplicate-resource clash).
 find "$RES_OUT" -name 'ic_launcher.png' -delete
 
 # Override a few strings for this standalone tutorial build.
