@@ -39,12 +39,30 @@ fi
 
 cd "$REPO_DIR"
 
-if ! grep -q "ins_tutorial" game/server/wscript; then
-    patch -p1 -i "$PROJECT_DIR/patches/server_wscript.patch"
-fi
-if ! grep -q "ins_tutorial" game/client/wscript; then
-    patch -p1 -i "$PROJECT_DIR/patches/client_wscript.patch"
-fi
+# Insert the ins_tutorial game target into the upstream games dict.
+# Done structurally (not via line-numbered patch) so upstream wscript changes
+# cannot break the build.
+register_game() {
+    python3 - "$1" "$2" <<'PY'
+import sys, re
+path, entry = sys.argv[1], sys.argv[2]
+s = open(path, encoding='utf-8').read()
+if 'ins_tutorial' in s:
+    sys.exit(0)
+i = s.index('games = {')
+m = re.search(r'\n\}', s[i:])
+if not m:
+    raise SystemExit('games dict closing brace not found in ' + path)
+pos = i + m.start()
+head = s[:pos].rstrip('\n').splitlines()
+if head and not head[-1].rstrip().endswith(','):
+    head[-1] = head[-1].rstrip() + ','
+s = '\n'.join(head) + '\n    ' + entry + ',\n' + s[pos:]
+open(path, 'w', encoding='utf-8').write(s)
+PY
+}
+register_game game/server/wscript "'ins_tutorial': ['server_base.vpc', 'server_ins_tutorial.vpc']"
+register_game game/client/wscript "'ins_tutorial': ['client_base.vpc', 'client_ins_tutorial.vpc']"
 
 cp "$PROJECT_DIR/vpc/server_ins_tutorial.vpc" game/server/
 cp "$PROJECT_DIR/vpc/client_ins_tutorial.vpc" game/client/

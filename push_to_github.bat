@@ -25,6 +25,8 @@ set /p GHUSER="Enter your GitHub username: "
 if "%GHUSER%"=="" goto :NOUSER
 
 set "REPO=https://github.com/%GHUSER%/ins-tutorial-apk.git"
+"%GIT%" add -A
+"%GIT%" commit -m "Sync build fixes" 2>nul
 "%GIT%" branch -M main
 "%GIT%" remote remove origin 2>nul
 "%GIT%" -c http.sslVerify=false remote add origin "%REPO%"
