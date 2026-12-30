@@ -11,7 +11,7 @@
 #include "iclientmode.h"
 #include "ienginevgui.h"
 #include "vgui_int.h"
-#include "input.h"
+#include "iinput.h"
 #include "ivmodemanager.h"
 #include "prediction.h"
 #include "gamemovement.h"
@@ -160,8 +160,63 @@ static CInsTutorialClientMode g_InsTutorialClientMode;
 IClientMode *g_pClientMode = NULL;
 ConVar default_fov( "default_fov", "75", FCVAR_CHEAT );
 
-static CInput g_InsInput;
-IInput *input = ( IInput * )&g_InsInput;
+// Minimal IInput implementation: the real CInput lives in the closed-source
+// game module, so the tutorial provides a stub that satisfies the linker and
+// keeps engine callbacks safe.
+class CInsTutorialInput : public ::IInput
+{
+public:
+	virtual void Init_All( void ) {}
+	virtual void Shutdown_All( void ) {}
+	virtual int GetButtonBits( int ) { return 0; }
+	virtual void CreateMove( int sequence_number, float input_sample_frametime, bool active ) {}
+	virtual void ExtraMouseSample( float frametime, bool active ) {}
+	virtual bool WriteUsercmdDeltaToBuffer( bf_write *buf, int from, int to, bool isnewcommand ) { return false; }
+	virtual void EncodeUserCmdToBuffer( bf_write &buf, int slot ) {}
+	virtual void DecodeUserCmdFromBuffer( bf_read &buf, int slot ) {}
+	virtual CUserCmd *GetUserCmd( int sequence_number ) { return NULL; }
+	virtual void MakeWeaponSelection( C_BaseCombatWeapon *weapon ) {}
+	virtual float KeyState( kbutton_t *key ) { return 0.0f; }
+	virtual int KeyEvent( int eventcode, ButtonCode_t keynum, const char *pszCurrentBinding ) { return 0; }
+	virtual kbutton_t *FindKey( const char *name ) { return NULL; }
+	virtual void ControllerCommands( void ) {}
+	virtual void Joystick_Advanced( void ) {}
+	virtual void Joystick_SetSampleTime( float frametime ) {}
+	virtual void IN_SetSampleTime( float frametime ) {}
+	virtual void AccumulateMouse( void ) {}
+	virtual void ActivateMouse( void ) {}
+	virtual void DeactivateMouse( void ) {}
+	virtual void ClearStates( void ) {}
+	virtual float GetLookSpring( void ) { return 0.0f; }
+	virtual void GetFullscreenMousePos( int *mx, int *my, int *unclampedx = 0, int *unclampedy = 0 ) {}
+	virtual void SetFullscreenMousePos( int mx, int my ) {}
+	virtual void ResetMouse( void ) {}
+	virtual float GetLastForwardMove( void ) { return 0.0f; }
+	virtual float Joystick_GetForward( void ) { return 0.0f; }
+	virtual float Joystick_GetSide( void ) { return 0.0f; }
+	virtual float Joystick_GetPitch( void ) { return 0.0f; }
+	virtual float Joystick_GetYaw( void ) { return 0.0f; }
+	virtual void CAM_Think( void ) {}
+	virtual int CAM_IsThirdPerson( void ) { return 0; }
+	virtual void CAM_ToThirdPerson( void ) {}
+	virtual void CAM_ToFirstPerson( void ) {}
+	virtual void CAM_StartMouseMove( void ) {}
+	virtual void CAM_EndMouseMove( void ) {}
+	virtual void CAM_StartDistance( void ) {}
+	virtual void CAM_EndDistance( void ) {}
+	virtual int CAM_InterceptingMouse( void ) { return 0; }
+	virtual void CAM_ToOrthographic() {}
+	virtual bool CAM_IsOrthographic() const { return false; }
+	virtual void CAM_OrthographicSize( float &w, float &h ) const {}
+	virtual void LevelInit( void ) {}
+	virtual void ClearInputButton( int bits ) {}
+	virtual void CAM_SetCameraThirdData( CameraThirdData_t *pCameraData, const QAngle &vecCameraOffset ) {}
+	virtual void CAM_CameraThirdThink( void ) {}
+	virtual bool EnableJoystickMode() { return false; }
+};
+
+static CInsTutorialInput g_InsInput;
+::IInput *input = &g_InsInput;
 
 static CPrediction g_InsPrediction;
 CPrediction *prediction = &g_InsPrediction;
