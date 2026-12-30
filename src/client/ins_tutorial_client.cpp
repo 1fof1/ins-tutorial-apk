@@ -72,7 +72,6 @@ DECLARE_HUDELEMENT( CHudInsTutorial );
 CHudInsTutorial::CHudInsTutorial( const char *pElementName )
 	: CHudElement( pElementName ), BaseClass( NULL, "CHudInsTutorial" )
 {
-	SetHidden( false );
 	m_hFont = vgui::INVALID_FONT;
 }
 
@@ -116,7 +115,7 @@ void CHudInsTutorial::Paint()
 
 	vgui::surface()->DrawSetTextFont( m_hFont );
 	vgui::surface()->DrawSetTextColor( 255, 235, 180, 255 );
-	vgui::surface()->DrawSetTextPos( ( nWide - vgui::surface()->GetTextWide( m_hFont, wszText ) ) / 2, nY );
+	vgui::surface()->DrawSetTextPos( ( nWide - vgui::surface()->GetTextWidth( m_hFont, wszText ) ) / 2, nY );
 	vgui::surface()->DrawPrintText( wszText, wcslen( wszText ) );
 
 	if ( nStep == INS_TUT_STEP_SHOOT )
@@ -126,7 +125,7 @@ void CHudInsTutorial::Paint()
 		wchar_t wszProgress[128];
 		g_pVGuiLocalize->ConvertANSIToUnicode( szProgress, wszProgress, sizeof( wszProgress ) );
 		vgui::surface()->DrawSetTextColor( 220, 220, 220, 255 );
-		vgui::surface()->DrawSetTextPos( ( nWide - vgui::surface()->GetTextWide( m_hFont, wszProgress ) ) / 2, nY + 28 );
+		vgui::surface()->DrawSetTextPos( ( nWide - vgui::surface()->GetTextWidth( m_hFont, wszProgress ) ) / 2, nY + 28 );
 		vgui::surface()->DrawPrintText( wszProgress, wcslen( wszProgress ) );
 	}
 
