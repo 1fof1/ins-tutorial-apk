@@ -21,13 +21,54 @@ cp -f "$SRC_DIR"/src/org/libsdl/app/*.java "$JAVA_OUT/org/libsdl/app/"
 cp -f "$SRC_DIR"/src/com/valvesoftware/*.java "$JAVA_OUT/com/valvesoftware/"
 cp -f "$SRC_DIR"/src/me/nillerusr/*.java "$JAVA_OUT/me/nillerusr/"
 
-# Copy upstream resources without overwriting our own strings.xml / ic_launcher.xml
-cp -rn "$SRC_DIR"/res/. "$RES_OUT"/ 2>/dev/null || true
+# Bring in the upstream resources. strings.xml now lives upstream and is patched
+# in-place below (our own copy was removed to avoid AAPT duplicate resources).
+cp -rf "$SRC_DIR"/res/. "$RES_OUT"/
 
-# Upstream's res/ ships a drawable/ic_launcher.png and values/build_info.xml that
-# collide with our ic_launcher.xml and the last_commit string in strings.xml,
-# which makes AAPT2 fail with "Duplicate resources". Drop the upstream copies.
-rm -f "$RES_OUT/drawable/ic_launcher.png" "$RES_OUT/values/build_info.xml"
+# Upstream ships a values/build_info.xml whose last_commit string is not needed
+# by us, and PNG launcher icons that would shadow our vector ic_launcher.xml.
+rm -f "$RES_OUT/values/build_info.xml"
+find "$RES_OUT" -name 'ic_launcher.png' -delete
+
+# Override a few strings for this standalone tutorial build.
+python3 - "$RES_OUT" <<'PY'
+import os, re, sys
+
+res = sys.argv[1]
+
+def patch(path, overrides):
+    if not os.path.isfile(path):
+        return
+    s = open(path, encoding="utf-8").read()
+    for k, v in overrides.items():
+        val = v.replace("'", "\\'")
+        pat = re.compile(r'(<string name="%s"[^>]*>)(.*?)(</string>)' % re.escape(k), re.S)
+        if pat.search(s):
+            s = pat.sub(lambda m: m.group(1) + val + m.group(3), s)
+        else:
+            s = s.replace("</resources>", '    <string name="%s">%s</string>\n</resources>' % (k, val))
+    open(path, "w", encoding="utf-8").write(s)
+
+default_overrides = {
+    "srceng_app_name": "Insurgency Tutorial",
+    "srceng_launcher_error": "Engine error",
+    "srceng_launcher_error_find_gameinfo":
+        "Game data not found in /sdcard/Android/data/com.insurgency.tutorial/files",
+    "srceng_launcher_error_no_permission": "Storage permission denied",
+    "srceng_launcher_error_test_write": "Cannot write to path: ",
+    "srceng_launcher_set": "Set directory",
+    "srceng_launcher_ok": "OK",
+}
+patch(os.path.join(res, "values", "strings.xml"), default_overrides)
+
+# Translated variants: keep upstream wording, only force the app name.
+for d in ("values-zh-rCN", "values-zh-rTW", "values-ru"):
+    p = os.path.join(res, d, "strings.xml")
+    patch(p, {"srceng_app_name": "Insurgency Tutorial"})
+    p2 = os.path.join(res, d, "string.xml")
+    patch(p2, {"srceng_app_name": "Insurgency Tutorial"})
+print("strings patched")
+PY
 
 if [ -f "$SRC_DIR/assets/extras_dir.vpk" ]; then
     cp -f "$SRC_DIR/assets/extras_dir.vpk" "$ASSETS_OUT/extras_dir.vpk"
