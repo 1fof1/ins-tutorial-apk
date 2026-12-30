@@ -70,6 +70,7 @@ cp "$PROJECT_DIR/src/client/ins_tutorial_client.cpp" game/client/
 
 ./waf configure -T release --togles \
     --android="$WAF_ARCH,host,21" \
+    --prefix="$SRCENG_OUT" \
     --build-games=ins_tutorial --enable-opus || {
         echo "=== waf configure failed; config.log tail ===" >&2
         tail -120 build/config.log >&2 || true
@@ -77,7 +78,7 @@ cp "$PROJECT_DIR/src/client/ins_tutorial_client.cpp" game/client/
     }
 
 ./waf build -j"$(nproc)"
-./waf install --prefix="$SRCENG_OUT"
+./waf install
 
 if [ "${SKIP_ASSETS:-0}" != "1" ]; then
     python3 "$PROJECT_DIR/pack_assets.py" --src "$ASSET_SRC" --out "$SRCENG_OUT" --slim

@@ -22,7 +22,7 @@ if ! command -v "$GRADLE" >/dev/null 2>&1; then
 fi
 
 mkdir -p "$JNI_OUT"
-cp -f "$SRCENG_OUT"/*.so "$JNI_OUT"/
+find "$SRCENG_OUT" -maxdepth 3 -type f -name '*.so' -exec cp -f {} "$JNI_OUT"/ \;
 
 for req in libSDL2.so liblauncher.so libengine.so libclient.so libserver.so; do
     if [ ! -f "$JNI_OUT/$req" ]; then
