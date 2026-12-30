@@ -30,6 +30,7 @@ jobs:
 
       - name: Install Android SDK platform 33
         run: |
+          mkdir -p "$RUNNER_TEMP/sdk/cmdline-tools"
           wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O "$RUNNER_TEMP/cmdline-tools.zip"
           unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/sdk/cmdline-tools"
           mv "$RUNNER_TEMP/sdk/cmdline-tools/cmdline-tools" "$RUNNER_TEMP/sdk/cmdline-tools/latest"
