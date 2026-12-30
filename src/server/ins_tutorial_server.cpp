@@ -9,6 +9,16 @@
 #include "entitylist.h"
 #include "in_buttons.h"
 #include "util.h"
+#include "game.h"
+#include "gameinterface.h"
+#include "player_command.h"
+#include "gamemovement.h"
+#include "igamemovement.h"
+#include "ipredictionsystem.h"
+#include "ammodef.h"
+#include "weapon_parse.h"
+#include "EventLog.h"
+#include "voice_gamemgr.h"
 #include "ins_tutorial_shared.h"
 
 class CInsTutorialTarget;
@@ -382,4 +392,129 @@ int CInsTutorialTarget::OnTakeDamage( const CTakeDamageInfo &info )
 		g_pInsTutorialRules->OnTargetHit( this );
 
 	return 1;
+}
+
+//-----------------------------------------------------------------------------
+// Game module glue normally supplied by each Source mod's *_client.cpp
+//-----------------------------------------------------------------------------
+static CMoveData g_InsTutorialMoveData;
+CMoveData *g_pMoveData = &g_InsTutorialMoveData;
+
+static CGameMovement g_InsTutorialGameMovement;
+IGameMovement *g_pGameMovement = &g_InsTutorialGameMovement;
+
+IPredictionSystem *IPredictionSystem::g_pPredictionSystems = NULL;
+
+static CPlayerMove g_InsTutorialPlayerMove;
+CPlayerMove *PlayerMove()
+{
+	return &g_InsTutorialPlayerMove;
+}
+
+class CInsTutorialVoiceMgrHelper : public IVoiceGameMgrHelper
+{
+public:
+	virtual bool CanPlayerHearPlayer( CBasePlayer *pListener, CBasePlayer *pTalker, bool &bProximity )
+	{
+		return true;
+	}
+};
+static CInsTutorialVoiceMgrHelper g_InsTutorialVoiceHelper;
+IVoiceGameMgrHelper *g_pVoiceGameMgrHelper = &g_InsTutorialVoiceHelper;
+
+class CInsTutorialEventLog : public CEventLog
+{
+public:
+	virtual ~CInsTutorialEventLog() {}
+};
+static CInsTutorialEventLog g_InsTutorialEventLog;
+IGameSystem *GameLogSystem()
+{
+	return &g_InsTutorialEventLog;
+}
+
+CAmmoDef *GetAmmoDef()
+{
+	static CAmmoDef def;
+	static bool bInitted = false;
+	if ( !bInitted )
+	{
+		bInitted = true;
+		def.AddAmmoType( "bullets", DMG_BULLET, TRACER_LINE, 0, 0, 1, 1, 0 );
+	}
+	return &def;
+}
+
+FileWeaponInfo_t *CreateWeaponInfo()
+{
+	return new FileWeaponInfo_t;
+}
+
+void InitBodyQue()
+{
+}
+
+void RegisterUserMessages()
+{
+}
+
+void ClientGamePrecache( void )
+{
+	CBaseEntity::PrecacheModel( INS_TUTORIAL_TARGET_MODEL );
+	CBaseEntity::PrecacheModel( INS_TUTORIAL_VIEWMODEL );
+	CBaseEntity::PrecacheModel( INS_TUTORIAL_WORLDMODEL );
+}
+
+const char *GetGameDescription()
+{
+	if ( g_pGameRules )
+		return g_pGameRules->GetGameDescription();
+	return "Insurgency Tutorial";
+}
+
+void ClientPutInServer( edict_t *pEdict, const char *playername )
+{
+	CInsTutorialPlayer *pPlayer = (CInsTutorialPlayer *)CBasePlayer::CreatePlayer( "player", pEdict );
+	if ( pPlayer )
+		pPlayer->SetPlayerName( playername );
+}
+
+void ClientActive( edict_t *pEdict, bool bLoadGame )
+{
+	CInsTutorialPlayer *pPlayer = dynamic_cast<CInsTutorialPlayer *>( CBaseEntity::Instance( pEdict ) );
+	if ( pPlayer )
+	{
+		pPlayer->InitialSpawn();
+		pPlayer->Spawn();
+	}
+}
+
+void respawn( CBaseEntity *pEdict, bool fCopyCorpse )
+{
+	if ( !pEdict )
+		return;
+	if ( fCopyCorpse )
+	{
+		CBasePlayer *pPlayer = dynamic_cast<CBasePlayer *>( pEdict );
+		if ( pPlayer )
+			pPlayer->CreateCorpse();
+	}
+	pEdict->Spawn();
+}
+
+void GameStartFrame( void )
+{
+	if ( g_pGameRules )
+		g_pGameRules->Think();
+}
+
+void CServerGameClients::GetPlayerLimits( int &minplayers, int &maxplayers, int &defaultMaxPlayers ) const
+{
+	minplayers = 1;
+	maxplayers = MAX_PLAYERS;
+	defaultMaxPlayers = 1;
+}
+
+void CServerGameDLL::LevelInit_ParseAllEntities( const char *pMapEntities )
+{
 }
