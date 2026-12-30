@@ -24,10 +24,8 @@ fi
 
 if [ "$ANDROID_ARCH" = "aarch64" ]; then
     WAF_ARCH="aarch64"
-    WAF_64BIT="-8"
 elif [ "$ANDROID_ARCH" = "armeabi-v7a-hard" ]; then
     WAF_ARCH="armeabi-v7a-hard"
-    WAF_64BIT=""
 else
     echo "ERROR: ANDROID_ARCH must be aarch64 or armeabi-v7a-hard" >&2
     exit 1
@@ -70,7 +68,7 @@ cp "$PROJECT_DIR/src/shared/ins_tutorial_shared.h" game/shared/
 cp "$PROJECT_DIR/src/server/ins_tutorial_server.cpp" game/server/
 cp "$PROJECT_DIR/src/client/ins_tutorial_client.cpp" game/client/
 
-./waf configure -T release $WAF_64BIT --togles \
+./waf configure -T release --togles \
     --android="$WAF_ARCH,host,21" \
     --build-games=ins_tutorial --enable-opus
 
