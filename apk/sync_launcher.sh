@@ -24,6 +24,11 @@ cp -f "$SRC_DIR"/src/me/nillerusr/*.java "$JAVA_OUT/me/nillerusr/"
 # Copy upstream resources without overwriting our own strings.xml / ic_launcher.xml
 cp -rn "$SRC_DIR"/res/. "$RES_OUT"/ 2>/dev/null || true
 
+# Upstream's res/ ships a drawable/ic_launcher.png and values/build_info.xml that
+# collide with our ic_launcher.xml and the last_commit string in strings.xml,
+# which makes AAPT2 fail with "Duplicate resources". Drop the upstream copies.
+rm -f "$RES_OUT/drawable/ic_launcher.png" "$RES_OUT/values/build_info.xml"
+
 if [ -f "$SRC_DIR/assets/extras_dir.vpk" ]; then
     cp -f "$SRC_DIR/assets/extras_dir.vpk" "$ASSETS_OUT/extras_dir.vpk"
 fi
