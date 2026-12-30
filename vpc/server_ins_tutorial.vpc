@@ -1,0 +1,26 @@
+//-----------------------------------------------------------------------------
+// SERVER_INS_TUTORIAL.VPC
+// Minimal playable Insurgency tutorial server module
+//-----------------------------------------------------------------------------
+$Macro SRCDIR "..\.."
+$Macro GAMENAME "ins_tutorial"
+
+$Include "$SRCDIR\game\server\server_base.vpc"
+
+$Configuration
+{
+	$Compiler
+	{
+		$AdditionalIncludeDirectories "$BASE;$SRCDIR\game\shared;."
+		$PreprocessorDefinitions "$BASE;INS_TUTORIAL"
+	}
+}
+
+$Project "Server (Ins Tutorial)"
+{
+	$Folder "Source Files"
+	{
+		$File "ins_tutorial_server.cpp"
+		$File "$SRCDIR\game\shared\ins_tutorial_shared.h"
+	}
+}

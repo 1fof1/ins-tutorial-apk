@@ -1,0 +1,26 @@
+//-----------------------------------------------------------------------------
+// CLIENT_INS_TUTORIAL.VPC
+// Minimal playable Insurgency tutorial client module
+//-----------------------------------------------------------------------------
+$Macro SRCDIR "..\.."
+$Macro GAMENAME "ins_tutorial"
+
+$Include "$SRCDIR\game\client\client_base.vpc"
+
+$Configuration
+{
+	$Compiler
+	{
+		$AdditionalIncludeDirectories "$BASE;$SRCDIR\game\shared;."
+		$PreprocessorDefinitions "$BASE;INS_TUTORIAL"
+	}
+}
+
+$Project "Client (Ins Tutorial)"
+{
+	$Folder "Source Files"
+	{
+		$File "ins_tutorial_client.cpp"
+		$File "$SRCDIR\game\shared\ins_tutorial_shared.h"
+	}
+}

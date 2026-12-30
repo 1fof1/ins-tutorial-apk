@@ -1,0 +1,59 @@
+name: Build Insurgency Tutorial APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-22.04
+    env:
+      SKIP_ASSETS: "1"
+      ANDROID_ARCH: "aarch64"
+      GRADLE: "${{ runner.temp }}/gradle-7.4.2/bin/gradle"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git python3 unzip wget curl openjdk-11-jdk clang-11 libc6-i386 lib32stdc++6 lib32z1
+          sudo ln -sf /usr/bin/clang-11 /usr/local/bin/clang
+          echo "/usr/lib/llvm-11/bin" >> $GITHUB_PATH
+
+      - name: Install Android NDK r10e
+        run: |
+          wget -q https://dl.google.com/android/repository/android-ndk-r10e-linux-x86_64.zip -O "$RUNNER_TEMP/ndk.zip"
+          unzip -q "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP"
+          echo "ANDROID_NDK_HOME=$RUNNER_TEMP/android-ndk-r10e" >> $GITHUB_ENV
+
+      - name: Install Android SDK platform 33
+        run: |
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O "$RUNNER_TEMP/cmdline-tools.zip"
+          unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/sdk/cmdline-tools"
+          mv "$RUNNER_TEMP/sdk/cmdline-tools/cmdline-tools" "$RUNNER_TEMP/sdk/cmdline-tools/latest"
+          yes | "$RUNNER_TEMP/sdk/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$RUNNER_TEMP/sdk/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-33" "build-tools;30.0.3"
+          echo "ANDROID_HOME=$RUNNER_TEMP/sdk" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=$RUNNER_TEMP/sdk" >> $GITHUB_ENV
+          echo "sdk.dir=$RUNNER_TEMP/sdk" > apk/local.properties
+
+      - name: Install Gradle 7.4.2
+        run: |
+          wget -q https://services.gradle.org/distributions/gradle-7.4.2-bin.zip -O "$RUNNER_TEMP/gradle.zip"
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+
+      - name: Build engine and APK
+        run: |
+          export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+          export PATH=/usr/lib/llvm-11/bin:$PATH
+          bash build_android.sh
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ins-tutorial-apk
+          path: apk/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

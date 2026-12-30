@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="srceng_app_name">Insurgency Tutorial</string>
+    <string name="srceng_launcher_error">Engine error</string>
+    <string name="srceng_launcher_error_find_gameinfo">Game data not found in /sdcard/Android/data/com.insurgency.tutorial/files</string>
+    <string name="srceng_launcher_error_no_permission">Permission denied</string>
+    <string name="srceng_launcher_error_test_write">Cannot write to</string>
+    <string name="srceng_launcher_set">Set directory</string>
+    <string name="srceng_launcher_ok">OK</string>
+    <string name="last_commit"></string>
+</resources>

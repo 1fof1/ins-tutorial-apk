@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Run once inside Ubuntu 22.04 on WSL2 after `wsl --install -d Ubuntu-22.04`.
+# Installs the exact toolchain required by nillerusr/source-engine Android builds
+# plus the Android SDK components needed by AGP 7.3.1 to assemble the APK.
+set -euo pipefail
+
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ANDROID_SDK=/opt/android-sdk
+CMDLINE_ZIP=commandlinetools-linux-11076708_latest.zip
+
+echo "=== apt packages ==="
+sudo apt-get update
+sudo apt-get install -y git python3 unzip wget curl openjdk-11-jdk clang-11 libc6-i386 lib32stdc++6 lib32z1
+
+# Ubuntu's clang-11 package installs /usr/bin/clang-11 but not an unversioned 'clang'.
+sudo ln -sf /usr/bin/clang-11 /usr/local/bin/clang
+if [ -x /usr/bin/clang++-11 ]; then
+    sudo ln -sf /usr/bin/clang++-11 /usr/local/bin/clang++
+fi
+
+echo "=== Android NDK r10e ==="
+if [ ! -d /opt/android-ndk-r10e ]; then
+    wget -q https://dl.google.com/android/repository/android-ndk-r10e-linux-x86_64.zip -O /tmp/ndk-r10e.zip
+    sudo unzip -q /tmp/ndk-r10e.zip -d /opt
+    rm -f /tmp/ndk-r10e.zip
+fi
+
+echo "=== Android SDK command-line tools + platform 33 + build-tools ==="
+if [ ! -x "$ANDROID_SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
+    sudo mkdir -p "$ANDROID_SDK/cmdline-tools"
+    wget -q "https://dl.google.com/android/repository/$CMDLINE_ZIP" -O /tmp/cmdline-tools.zip
+    sudo unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_SDK/cmdline-tools"
+    sudo mv "$ANDROID_SDK/cmdline-tools/cmdline-tools" "$ANDROID_SDK/cmdline-tools/latest"
+    rm -f /tmp/cmdline-tools.zip
+fi
+sudo chown -R "$(id -u):$(id -g)" "$ANDROID_SDK"
+yes | "$ANDROID_SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+"$ANDROID_SDK/cmdline-tools/latest/bin/sdkmanager" \
+    "platform-tools" "platforms;android-33" "build-tools;30.0.3"
+
+echo "sdk.dir=$ANDROID_SDK" > "$PROJECT_DIR/apk/local.properties"
+
+echo "=== Gradle 7.4.2 (Tencent mirror) ==="
+if [ ! -d /opt/gradle-7.4.2 ]; then
+    wget -q https://mirrors.cloud.tencent.com/gradle/gradle-7.4.2-bin.zip -O /tmp/gradle.zip
+    sudo unzip -q /tmp/gradle.zip -d /opt
+    rm -f /tmp/gradle.zip
+fi
+
+cat >> "$HOME/.bashrc" <<'EOF'
+export ANDROID_NDK_HOME=/opt/android-ndk-r10e
+export ANDROID_HOME=/opt/android-sdk
+export ANDROID_SDK_ROOT=/opt/android-sdk
+export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+export PATH=/usr/lib/llvm-11/bin:/opt/gradle-7.4.2/bin:$PATH
+export GRADLE=/opt/gradle-7.4.2/bin/gradle
+EOF
+
+export ANDROID_NDK_HOME=/opt/android-ndk-r10e
+export ANDROID_HOME=/opt/android-sdk
+export ANDROID_SDK_ROOT=/opt/android-sdk
+export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+export PATH=/usr/lib/llvm-11/bin:/opt/gradle-7.4.2/bin:$PATH
+export GRADLE=/opt/gradle-7.4.2/bin/gradle
+
+echo "=== toolchain check ==="
+clang --version | head -2
+"$GRADLE" --version | grep -E "Gradle|JVM"
+java -version 2>&1 | head -2
+ls "$ANDROID_SDK/platforms/android-33/android.jar"
+ls -d "$ANDROID_NDK_HOME"/toolchains/llvm-3.6/prebuilt/linux-x86_64/bin/clang 2>/dev/null || true
+
+echo "=== Ready. Next: ==="
+echo "cd $PROJECT_DIR"
+echo "bash build_all_wsl.sh"

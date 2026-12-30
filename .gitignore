@@ -1,0 +1,13 @@
+dist/
+source-engine/
+.work/
+*.log
+apk/.launcher_src/
+apk/.gradle/
+apk/local.properties
+apk/app/build/
+apk/app/src/main/jniLibs/
+apk/app/src/main/assets/extras_dir.vpk
+apk/app/src/main/java/org/
+apk/app/src/main/java/com/valvesoftware/
+apk/app/src/main/java/me/

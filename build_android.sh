@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="${REPO_DIR:-$PROJECT_DIR/source-engine}"
+ENGINE_URL="${ENGINE_URL:-https://github.com/nillerusr/source-engine.git}"
+SRCENG_OUT="${SRCENG_OUT:-$PROJECT_DIR/dist/srceng}"
+ANDROID_ARCH="${ANDROID_ARCH:-aarch64}"
+ASSET_SRC="${ASSET_SRC:-E:/SteamLibrary/steamapps/common/insurgency2}"
+# WSL2 path fallback: Windows drive E: mounts at /mnt/e
+if [ ! -f "$ASSET_SRC/insurgency/gameinfo.txt" ] && [ -f "/mnt/e/SteamLibrary/steamapps/common/insurgency2/insurgency/gameinfo.txt" ]; then
+    ASSET_SRC="/mnt/e/SteamLibrary/steamapps/common/insurgency2"
+fi
+
+if [ -z "${ANDROID_NDK_HOME:-}" ]; then
+    echo "ERROR: set ANDROID_NDK_HOME to Android NDK r10e" >&2
+    exit 1
+fi
+
+if ! command -v clang >/dev/null 2>&1; then
+    echo "ERROR: Clang 11 must be on PATH (wiki requirement)" >&2
+    exit 1
+fi
+
+if [ "$ANDROID_ARCH" = "aarch64" ]; then
+    WAF_ARCH="aarch64"
+    WAF_64BIT="-8"
+elif [ "$ANDROID_ARCH" = "armeabi-v7a-hard" ]; then
+    WAF_ARCH="armeabi-v7a-hard"
+    WAF_64BIT=""
+else
+    echo "ERROR: ANDROID_ARCH must be aarch64 or armeabi-v7a-hard" >&2
+    exit 1
+fi
+
+if [ ! -d "$REPO_DIR/.git" ]; then
+    git clone --recursive --depth 1 "$ENGINE_URL" "$REPO_DIR"
+fi
+
+cd "$REPO_DIR"
+
+if ! grep -q "ins_tutorial" game/server/wscript; then
+    patch -p1 -i "$PROJECT_DIR/patches/server_wscript.patch"
+fi
+if ! grep -q "ins_tutorial" game/client/wscript; then
+    patch -p1 -i "$PROJECT_DIR/patches/client_wscript.patch"
+fi
+
+cp "$PROJECT_DIR/vpc/server_ins_tutorial.vpc" game/server/
+cp "$PROJECT_DIR/vpc/client_ins_tutorial.vpc" game/client/
+cp "$PROJECT_DIR/src/shared/ins_tutorial_shared.h" game/shared/
+cp "$PROJECT_DIR/src/server/ins_tutorial_server.cpp" game/server/
+cp "$PROJECT_DIR/src/client/ins_tutorial_client.cpp" game/client/
+
+./waf configure -T release $WAF_64BIT --togles \
+    --android="$WAF_ARCH,host,21" \
+    --build-games=ins_tutorial --enable-opus
+
+./waf build -j"$(nproc)"
+./waf install --prefix="$SRCENG_OUT"
+
+if [ "${SKIP_ASSETS:-0}" != "1" ]; then
+    python3 "$PROJECT_DIR/pack_assets.py" --src "$ASSET_SRC" --out "$SRCENG_OUT" --slim
+fi
+
+echo "=== Installed libraries ==="
+ls -lh "$SRCENG_OUT"/*.so
+
+echo "=== Launch args (set by APK) ==="
+echo "-game insurgency +map training +exec ins_tutorial.cfg"
+
+if [ "${SKIP_APK:-0}" != "1" ]; then
+    bash "$PROJECT_DIR/build_apk.sh"
+else
+    echo "SKIP_APK=1: APK packaging skipped."
+fi

@@ -1,0 +1,38 @@
+"GameInfo"
+{
+	game 		"INSURGENCY"
+	title 		"INSURGENCY: Tutorial"
+	GameData	"insurgency.fgd"
+	gamelogo 	1
+	nodegraph	0
+	type 		multiplayer_only
+
+	SupportsDX8     0
+	SupportsXbox360 0
+
+	FileSystem
+	{
+		ToolsAppId 211
+
+		SearchPaths
+		{
+			game+mod			insurgency/custom/*
+
+			game+mod			insurgency/insurgency_materials.vpk
+			game+mod			insurgency/insurgency_misc.vpk
+			game+mod			insurgency/insurgency_models.vpk
+			game+mod			insurgency/insurgency_particles.vpk
+			game+mod			insurgency/insurgency_sound.vpk
+
+			game+mod			insurgency/content/*
+
+			mod+mod_write+default_write_path		|gameinfo_path|.
+			game+game_write		insurgency
+			gamebin				insurgency/bin
+
+			game				|all_source_engine_paths|platform
+			platform			|all_source_engine_paths|platform
+			game+download		insurgency/download
+		}
+	}
+}
