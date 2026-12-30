@@ -8,6 +8,17 @@ PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ANDROID_SDK=/opt/android-sdk
 CMDLINE_ZIP=commandlinetools-linux-11076708_latest.zip
 
+if [ "${TUNA_APT:-0}" = "1" ]; then
+    echo "=== Switch apt sources to TUNA (jammy amd64) ==="
+    sudo tee /etc/apt/sources.list >/dev/null <<'EOF'
+deb https://mirrors.tuna.tsinghua.edu.cn/ubuntu/ jammy main restricted universe multiverse
+deb https://mirrors.tuna.tsinghua.edu.cn/ubuntu/ jammy-updates main restricted universe multiverse
+deb https://mirrors.tuna.tsinghua.edu.cn/ubuntu/ jammy-backports main restricted universe multiverse
+deb https://mirrors.tuna.tsinghua.edu.cn/ubuntu/ jammy-security main restricted universe multiverse
+EOF
+    sudo rm -f /etc/apt/sources.list.d/ubuntu.sources
+fi
+
 echo "=== apt packages ==="
 sudo apt-get update
 sudo apt-get install -y git python3 unzip wget curl openjdk-11-jdk clang-11 libc6-i386 lib32stdc++6 lib32z1
