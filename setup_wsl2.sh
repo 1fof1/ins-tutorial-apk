@@ -28,6 +28,15 @@ sudo ln -sf /usr/bin/clang-11 /usr/local/bin/clang
 if [ -x /usr/bin/clang++-11 ]; then
     sudo ln -sf /usr/bin/clang++-11 /usr/local/bin/clang++
 fi
+# waf checks for an executable 'llvm-strip' during Android configure.
+if ! command -v llvm-strip >/dev/null 2>&1; then
+    if [ -x /usr/bin/llvm-strip-11 ]; then
+        sudo ln -sf /usr/bin/llvm-strip-11 /usr/local/bin/llvm-strip
+    else
+        sudo apt-get install -y llvm-11-tools
+        sudo ln -sf /usr/bin/llvm-strip-11 /usr/local/bin/llvm-strip
+    fi
+fi
 
 echo "=== Android NDK r10e ==="
 if [ ! -d /opt/android-ndk-r10e ]; then
