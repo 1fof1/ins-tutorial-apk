@@ -17,10 +17,15 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y git python3 unzip wget curl openjdk-11-jdk openjdk-17-jdk clang-11 libc6-i386 lib32stdc++6 lib32z1
+          # ubuntu-22.04 runners already ship git/python3/unzip/wget/curl and JDK 11/17.
+          # Only install clang-11 (required by nillerusr waf) to avoid slow apt installs.
+          if [ ! -x /usr/bin/clang-11 ]; then
+            sudo apt-get -o Acquire::Retries=3 update
+            sudo DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 install -y --no-install-recommends clang-11
+          fi
           sudo ln -sf /usr/bin/clang-11 /usr/local/bin/clang
           echo "/usr/lib/llvm-11/bin" >> $GITHUB_PATH
+          ls -d /usr/lib/jvm/*jdk* || true
 
       - name: Install Android NDK r10e
         run: |
@@ -31,7 +36,11 @@ jobs:
       - name: Install Android SDK platform 33
         run: |
           # sdkmanager 11076708 requires JDK 17; AGP 7.3.1 builds with JDK 11.
-          export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+          export JAVA_HOME="$(ls -d /usr/lib/jvm/java-17-openjdk-amd64 /usr/lib/jvm/temurin-17-jdk-amd64 2>/dev/null | head -1)"
+          if [ -z "$JAVA_HOME" ]; then
+            sudo DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 install -y --no-install-recommends openjdk-17-jdk
+            export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+          fi
           mkdir -p "$RUNNER_TEMP/sdk/cmdline-tools"
           wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O "$RUNNER_TEMP/cmdline-tools.zip"
           unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/sdk/cmdline-tools"
@@ -49,7 +58,11 @@ jobs:
 
       - name: Build engine and APK
         run: |
-          export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+          export JAVA_HOME="$(ls -d /usr/lib/jvm/java-11-openjdk-amd64 /usr/lib/jvm/temurin-11-jdk-amd64 2>/dev/null | head -1)"
+          if [ -z "$JAVA_HOME" ]; then
+            sudo DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 install -y --no-install-recommends openjdk-11-jdk
+            export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+          fi
           export PATH=/usr/lib/llvm-11/bin:$PATH
           export GRADLE="$RUNNER_TEMP/gradle-7.4.2/bin/gradle"
           bash build_android.sh
