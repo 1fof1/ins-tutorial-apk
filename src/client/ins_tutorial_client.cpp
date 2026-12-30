@@ -17,7 +17,22 @@
 #include "gamemovement.h"
 #include "ammodef.h"
 #include "usermessages.h"
+#include "gamerules.h"
+#include "gamerules_register.h"
+#include "multiplay_gamerules.h"
 #include "ins_tutorial_shared.h"
+
+#ifdef INS_TUTORIAL
+// The server registers and sends the tutorial rules class name to clients via
+// the GameRulesCreation string table. Register the matching class here so the
+// client can instantiate its rules object when the map loads.
+class CInsTutorialGameRules : public CMultiplayRules
+{
+public:
+	CInsTutorialGameRules() {}
+};
+REGISTER_GAMERULES_CLASS( CInsTutorialGameRules );
+#endif
 
 class C_InsTutorialTarget : public C_BaseEntity
 {

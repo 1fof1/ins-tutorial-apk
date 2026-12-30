@@ -4,15 +4,22 @@
 #include "basecombatweapon.h"
 #include "baseviewmodel.h"
 #include "gamerules.h"
+#include "gamerules_register.h"
 #include "multiplay_gamerules.h"
 #include "entitylist.h"
 #include "in_buttons.h"
 #include "util.h"
 #include "ins_tutorial_shared.h"
 
+class CInsTutorialTarget;
+class CInsTutorialPlayer;
 class CInsTutorialGameRules;
+
 extern CInsTutorialGameRules *g_pInsTutorialRules;
 
+//-----------------------------------------------------------------------------
+// Shootable tutorial target
+//-----------------------------------------------------------------------------
 class CInsTutorialTarget : public CBaseEntity
 {
 public:
@@ -54,6 +61,9 @@ void CInsTutorialTarget::HitThink()
 	UTIL_Remove( this );
 }
 
+//-----------------------------------------------------------------------------
+// Tutorial rifle given to the player
+//-----------------------------------------------------------------------------
 class CInsTutorialWeapon : public CBaseCombatWeapon
 {
 public:
@@ -64,8 +74,11 @@ public:
 	void Spawn() OVERRIDE;
 	bool Deploy() OVERRIDE;
 	void PrimaryAttack() OVERRIDE;
-	void Reload() OVERRIDE;
+	bool Reload() OVERRIDE;
 	int GetMaxClip1() const OVERRIDE { return 30; }
+
+private:
+	float m_flReloadReady;
 };
 
 IMPLEMENT_SERVERCLASS_ST( CInsTutorialWeapon, DT_InsTutorialWeapon )
@@ -74,6 +87,7 @@ END_SEND_TABLE()
 LINK_ENTITY_TO_CLASS( ins_tutorial_rifle, CInsTutorialWeapon );
 
 BEGIN_DATADESC( CInsTutorialWeapon )
+	DEFINE_FIELD( m_flReloadReady, FIELD_TIME ),
 END_DATADESC()
 
 void CInsTutorialWeapon::Spawn()
@@ -83,6 +97,7 @@ void CInsTutorialWeapon::Spawn()
 	BaseClass::Spawn();
 	m_iClip1 = GetMaxClip1();
 	m_iPrimaryAmmoType = -1;
+	m_flReloadReady = 0.0f;
 }
 
 bool CInsTutorialWeapon::Deploy()
@@ -130,16 +145,51 @@ void CInsTutorialWeapon::PrimaryAttack()
 	}
 }
 
-void CInsTutorialWeapon::Reload()
+bool CInsTutorialWeapon::Reload()
 {
-	if ( m_flNextReload > gpGlobals->curtime )
-		return;
+	if ( m_flReloadReady > gpGlobals->curtime )
+		return true;
 
-	m_flNextReload = gpGlobals->curtime + 1.1f;
+	m_flReloadReady = gpGlobals->curtime + 1.1f;
 	m_flNextPrimaryAttack = gpGlobals->curtime + 1.1f;
 	m_iClip1 = GetMaxClip1();
+	return true;
 }
 
+//-----------------------------------------------------------------------------
+// Tutorial game rules: drives the movement / look / shoot lesson state machine
+//-----------------------------------------------------------------------------
+class CInsTutorialGameRules : public CMultiplayRules
+{
+public:
+	DECLARE_CLASS( CInsTutorialGameRules, CMultiplayRules );
+
+	CInsTutorialGameRules();
+
+	void LevelInitPostEntity() OVERRIDE;
+	void Think() OVERRIDE;
+
+	void OnPlayerActivity( CInsTutorialPlayer *pPlayer, float flMoved, float flTurned );
+	void OnTargetHit( CInsTutorialTarget *pTarget );
+	void Restart();
+
+private:
+	void SpawnTargets();
+
+	int m_nStep;
+	int m_nHits;
+	float m_flMovedAccum;
+	float m_flTurnedAccum;
+	float m_flLastRestart;
+	Vector m_vecStart;
+	QAngle m_angStart;
+};
+
+CInsTutorialGameRules *g_pInsTutorialRules = NULL;
+
+//-----------------------------------------------------------------------------
+// Tutorial player
+//-----------------------------------------------------------------------------
 class CInsTutorialPlayer : public CBaseMultiplayerPlayer
 {
 public:
@@ -187,35 +237,26 @@ void CInsTutorialPlayer::PostThink()
 		g_pInsTutorialRules->OnPlayerActivity( this, flMoved, flTurned );
 }
 
-class CInsTutorialGameRules : public CMultiplayRules
+//-----------------------------------------------------------------------------
+// Game rules registration
+//-----------------------------------------------------------------------------
+CInsTutorialGameRules::CInsTutorialGameRules()
 {
-public:
-	DECLARE_CLASS( CInsTutorialGameRules, CMultiplayRules );
+	g_pInsTutorialRules = this;
+	m_nStep = INS_TUT_STEP_MOVE;
+	m_nHits = 0;
+	m_flMovedAccum = 0.0f;
+	m_flTurnedAccum = 0.0f;
+	m_flLastRestart = 0.0f;
+	m_vecStart = Vector( INS_TUTORIAL_FALLBACK_ORIGIN );
+	m_angStart = QAngle( INS_TUTORIAL_FALLBACK_ANGLES );
+}
 
-	void LevelInitPostEntity() OVERRIDE;
-	void Think() OVERRIDE;
-	void OnPlayerActivity( CInsTutorialPlayer *pPlayer, float flMoved, float flTurned );
-	void OnTargetHit( CInsTutorialTarget *pTarget );
-	void Restart();
+REGISTER_GAMERULES_CLASS( CInsTutorialGameRules );
 
-private:
-	void SpawnTargets();
-
-	int m_nStep;
-	int m_nHits;
-	float m_flMovedAccum;
-	float m_flTurnedAccum;
-	float m_flLastRestart;
-	Vector m_vecStart;
-	QAngle m_angStart;
-};
-
-static CInsTutorialGameRules g_InsTutorialGameRules;
-CInsTutorialGameRules *g_pInsTutorialRules = &g_InsTutorialGameRules;
-
-CGameRules *InstallGameRules()
+void InstallGameRules()
 {
-	return &g_InsTutorialGameRules;
+	CreateGameRulesObject( "CInsTutorialGameRules" );
 }
 
 void CInsTutorialGameRules::LevelInitPostEntity()
@@ -258,7 +299,7 @@ void CInsTutorialGameRules::SpawnTargets()
 {
 	Vector vecForward;
 	Vector vecRight;
-	AngleVectors( m_angStart, &vecForward, &vecRight );
+	AngleVectors( m_angStart, &vecForward, &vecRight, NULL );
 
 	for ( int i = 0; i < INS_TUTORIAL_TARGET_COUNT; ++i )
 	{
