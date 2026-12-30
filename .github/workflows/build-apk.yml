@@ -83,7 +83,20 @@ jobs:
           fi
           export PATH=/usr/lib/llvm-11/bin:$PATH
           export GRADLE="$RUNNER_TEMP/gradle-7.4.2/bin/gradle"
-          bash build_android.sh
+          set -o pipefail
+          bash build_android.sh 2>&1 | tee "$RUNNER_TEMP/build.log" || {
+            grep -E "error:|Build failed|task in|Waf: Leaving|undefined reference" "$RUNNER_TEMP/build.log" | head -60 > "$RUNNER_TEMP/build-errors.txt" || true
+            tail -30 "$RUNNER_TEMP/build.log" >> "$RUNNER_TEMP/build-errors.txt" || true
+            exit 1
+          }
+
+      - name: Upload error summary on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-errors
+          path: ${{ runner.temp }}/build-errors.txt
+          if-no-files-found: ignore
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

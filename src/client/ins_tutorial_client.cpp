@@ -113,9 +113,11 @@ void CHudInsTutorial::Paint()
 	wchar_t wszText[256];
 	g_pVGuiLocalize->ConvertANSIToUnicode( s_szStepText[nStep], wszText, sizeof( wszText ) );
 
+	int nTextWide = 0, nTextTall = 0;
+	vgui::surface()->GetTextSize( m_hFont, wszText, nTextWide, nTextTall );
 	vgui::surface()->DrawSetTextFont( m_hFont );
 	vgui::surface()->DrawSetTextColor( 255, 235, 180, 255 );
-	vgui::surface()->DrawSetTextPos( ( nWide - vgui::surface()->GetTextWidth( m_hFont, wszText ) ) / 2, nY );
+	vgui::surface()->DrawSetTextPos( ( nWide - nTextWide ) / 2, nY );
 	vgui::surface()->DrawPrintText( wszText, wcslen( wszText ) );
 
 	if ( nStep == INS_TUT_STEP_SHOOT )
@@ -124,8 +126,10 @@ void CHudInsTutorial::Paint()
 		Q_snprintf( szProgress, sizeof( szProgress ), "TARGETS  %d / %d", nHits, INS_TUTORIAL_TARGET_COUNT );
 		wchar_t wszProgress[128];
 		g_pVGuiLocalize->ConvertANSIToUnicode( szProgress, wszProgress, sizeof( wszProgress ) );
+		int nProgWide = 0, nProgTall = 0;
+		vgui::surface()->GetTextSize( m_hFont, wszProgress, nProgWide, nProgTall );
 		vgui::surface()->DrawSetTextColor( 220, 220, 220, 255 );
-		vgui::surface()->DrawSetTextPos( ( nWide - vgui::surface()->GetTextWidth( m_hFont, wszProgress ) ) / 2, nY + 28 );
+		vgui::surface()->DrawSetTextPos( ( nWide - nProgWide ) / 2, nY + 28 );
 		vgui::surface()->DrawPrintText( wszProgress, wcslen( wszProgress ) );
 	}
 
