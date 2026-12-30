@@ -18,7 +18,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git python3 unzip wget curl openjdk-11-jdk clang-11 libc6-i386 lib32stdc++6 lib32z1
+          sudo apt-get install -y git python3 unzip wget curl openjdk-11-jdk openjdk-17-jdk clang-11 libc6-i386 lib32stdc++6 lib32z1
           sudo ln -sf /usr/bin/clang-11 /usr/local/bin/clang
           echo "/usr/lib/llvm-11/bin" >> $GITHUB_PATH
 
@@ -30,6 +30,8 @@ jobs:
 
       - name: Install Android SDK platform 33
         run: |
+          # sdkmanager 11076708 requires JDK 17; AGP 7.3.1 builds with JDK 11.
+          export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
           mkdir -p "$RUNNER_TEMP/sdk/cmdline-tools"
           wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O "$RUNNER_TEMP/cmdline-tools.zip"
           unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/sdk/cmdline-tools"

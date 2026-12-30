@@ -21,7 +21,7 @@ fi
 
 echo "=== apt packages ==="
 sudo apt-get update
-sudo apt-get install -y git python3 unzip wget curl openjdk-11-jdk clang-11 libc6-i386 lib32stdc++6 lib32z1
+sudo apt-get install -y git python3 unzip wget curl openjdk-11-jdk openjdk-17-jdk clang-11 libc6-i386 lib32stdc++6 lib32z1
 
 # Ubuntu's clang-11 package installs /usr/bin/clang-11 but not an unversioned 'clang'.
 sudo ln -sf /usr/bin/clang-11 /usr/local/bin/clang
@@ -37,6 +37,8 @@ if [ ! -d /opt/android-ndk-r10e ]; then
 fi
 
 echo "=== Android SDK command-line tools + platform 33 + build-tools ==="
+# sdkmanager 11076708 requires JDK 17; AGP 7.3.1 builds with JDK 11.
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 if [ ! -x "$ANDROID_SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
     sudo mkdir -p "$ANDROID_SDK/cmdline-tools"
     wget -q "https://dl.google.com/android/repository/$CMDLINE_ZIP" -O /tmp/cmdline-tools.zip
@@ -50,6 +52,8 @@ yes | "$ANDROID_SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2
     "platform-tools" "platforms;android-33" "build-tools;30.0.3"
 
 echo "sdk.dir=$ANDROID_SDK" > "$PROJECT_DIR/apk/local.properties"
+
+export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
 
 echo "=== Gradle 7.4.2 (Tencent mirror) ==="
 if [ ! -d /opt/gradle-7.4.2 ]; then
