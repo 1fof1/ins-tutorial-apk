@@ -31,7 +31,7 @@ public class InsTutorialLauncher extends Activity {
     private static final String GAME_ARGS = "+map training +exec ins_tutorial.cfg -console";
     private static final int REQ_AUDIO = 73;
 
-    public static String getGameDataPath() {
+    public String getGameDataPath() {
         // getExternalFilesDir(null) is the storage API that scoped storage
         // guarantees is readable/writable by this app without runtime
         // permissions; a hand-built /storage/emulated/0/... string can be
