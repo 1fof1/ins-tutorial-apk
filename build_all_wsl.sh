@@ -12,6 +12,9 @@ if [ "${SKIP_SETUP:-0}" != "1" ]; then
 fi
 
 echo "=== [2/4] Build engine + ins_tutorial + APK ==="
+# Keep the large engine checkout + object files on the Linux ext4 disk: building
+# inside /mnt/c (9p) is dramatically slower than $HOME.
+export REPO_DIR="${REPO_DIR:-$HOME/source-engine}"
 export SKIP_ASSETS="${SKIP_ASSETS:-1}"
 export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-/opt/android-ndk-r10e}"
 export ANDROID_HOME="${ANDROID_HOME:-/opt/android-sdk}"
