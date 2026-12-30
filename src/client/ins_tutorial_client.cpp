@@ -8,6 +8,15 @@
 #include "vgui/ISurface.h"
 #include "vgui/IScheme.h"
 #include "vgui/ILocalize.h"
+#include "iclientmode.h"
+#include "ienginevgui.h"
+#include "vgui_int.h"
+#include "input.h"
+#include "ivmodemanager.h"
+#include "prediction.h"
+#include "gamemovement.h"
+#include "ammodef.h"
+#include "usermessages.h"
 #include "ins_tutorial_shared.h"
 
 class C_InsTutorialTarget : public C_BaseEntity
@@ -145,6 +154,60 @@ public:
 };
 
 static CInsTutorialClientMode g_InsTutorialClientMode;
+
+// Global client systems normally supplied by a game-specific clientmode/input
+// module. Providing them here keeps the tutorial independent of HL2 game logic.
+IClientMode *g_pClientMode = NULL;
+ConVar default_fov( "default_fov", "75", FCVAR_CHEAT );
+
+static CInput g_InsInput;
+IInput *input = ( IInput * )&g_InsInput;
+
+static CPrediction g_InsPrediction;
+CPrediction *prediction = &g_InsPrediction;
+
+static CMoveData g_InsMoveData;
+CMoveData *g_pMoveData = &g_InsMoveData;
+
+static CGameMovement g_InsGameMovement;
+IGameMovement *g_pGameMovement = &g_InsGameMovement;
+
+static CAmmoDef g_InsAmmoDef;
+CAmmoDef *GetAmmoDef()
+{
+	return &g_InsAmmoDef;
+}
+
+void RegisterUserMessages()
+{
+}
+
+void VGUI_CreateClientDLLRootPanel( void )
+{
+}
+
+void VGUI_DestroyClientDLLRootPanel( void )
+{
+}
+
+vgui::VPANEL VGui_GetClientDLLRootPanel( void )
+{
+	return enginevgui->GetPanel( PANEL_CLIENTDLL );
+}
+
+class CInsTutorialModeManager : public IVModeManager
+{
+public:
+	virtual void Init( void ) { g_pClientMode = GetClientModeNormal(); }
+	virtual void SwitchMode( bool commander, bool force ) {}
+	virtual void OverrideView( CViewSetup *pSetup ) {}
+	virtual void CreateMove( float flInputSampleTime, CUserCmd *cmd ) {}
+	virtual void LevelInit( const char *newmap ) { if ( g_pClientMode ) g_pClientMode->LevelInit( newmap ); }
+	virtual void LevelShutdown( void ) { if ( g_pClientMode ) g_pClientMode->LevelShutdown(); }
+};
+
+static CInsTutorialModeManager g_InsModeManager;
+IVModeManager *modemanager = &g_InsModeManager;
 
 IClientMode *GetClientModeNormal()
 {
