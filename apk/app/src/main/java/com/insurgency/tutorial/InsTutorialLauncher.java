@@ -68,8 +68,45 @@ public class InsTutorialLauncher extends Activity {
         }
     }
 
+    private static String listToString(File f) {
+        String[] l = f.list();
+        return l == null ? "NULL" : java.util.Arrays.toString(l);
+    }
+
+    private void diagStorage() {
+        try {
+            File ext = Environment.getExternalStorageDirectory();
+            Log.i(TAG, "diag ext=" + ext + " list=" + listToString(ext));
+            File and = new File(ext, "Android");
+            Log.i(TAG, "diag android exists=" + and.exists() + " list=" + listToString(and));
+            File data = new File(and, "data");
+            Log.i(TAG, "diag data exists=" + data.exists() + " list=" + listToString(data));
+            File self = new File(data, PKG);
+            Log.i(TAG, "diag self exists=" + self.exists() + " list=" + listToString(self));
+            File files = new File(self, "files");
+            Log.i(TAG, "diag files exists=" + files.exists() + " list=" + listToString(files));
+            File game = new File(files, GAME_DIR);
+            Log.i(TAG, "diag game exists=" + game.exists() + " list=" + listToString(game));
+            File gi = new File(game, "gameinfo.txt");
+            Log.i(TAG, "diag gameinfo exists=" + gi.exists() + " len=" + gi.length());
+            String rel = "0/Android/data/" + PKG + "/files/" + GAME_DIR + "/gameinfo.txt";
+            String[] roots = {"/sdcard", "/storage/self/primary", "/mnt/user/0/emulated", "/mnt/installer/0/emulated", "/mnt/pass_through/0/emulated", "/storage/emulated"};
+            for (String r : roots) {
+                File f = new File(r, rel);
+                Log.i(TAG, "diag probe " + f.getAbsolutePath() + " exists=" + f.exists() + " canRead=" + f.canRead());
+            }
+            File[] dirs = getExternalFilesDirs(null);
+            if (dirs != null) {
+                for (File d : dirs) Log.i(TAG, "diag extFilesDir " + d + " exists=" + (d != null && d.exists()));
+            }
+        } catch (Throwable t) {
+            Log.e(TAG, "diag exception", t);
+        }
+    }
+
     private void launchGame() {
         String gamePath = getGameDataPath();
+        diagStorage();
         File gameInfo = new File(gamePath, GAME_DIR + "/gameinfo.txt");
         Log.i(TAG, "checking gameinfo: " + gameInfo.getAbsolutePath()
                 + " exists=" + gameInfo.exists() + " isFile=" + gameInfo.isFile()
