@@ -21,10 +21,14 @@ jobs:
           # Only install clang-11 (required by nillerusr waf) to avoid slow apt installs.
           if [ ! -x /usr/bin/clang-11 ]; then
             sudo apt-get -o Acquire::Retries=3 update
-            sudo DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 install -y --no-install-recommends clang-11
+            sudo DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 install -y --no-install-recommends clang-11 lld-11 llvm-11-tools
           fi
           sudo ln -sf /usr/bin/clang-11 /usr/local/bin/clang
           sudo ln -sf /usr/bin/clang++-11 /usr/local/bin/clang++
+          for pair in "ld.lld-11:ld.lld" "llvm-objcopy-11:llvm-objcopy"; do
+            src="${pair%%:*}"; dst="${pair##*:}"
+            if [ -x "/usr/bin/$src" ]; then sudo ln -sf "/usr/bin/$src" "/usr/local/bin/$dst"; fi
+          done
           # waf checks for an executable 'llvm-strip' during Android configure.
           # Pick any real llvm-strip on the runner (11 from apt or 14/15 preinstalled).
           for cand in /usr/bin/llvm-strip-11 /usr/bin/llvm-strip-14 /usr/bin/llvm-strip-15 /usr/bin/llvm-strip; do

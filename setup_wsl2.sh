@@ -21,12 +21,18 @@ fi
 
 echo "=== apt packages ==="
 sudo apt-get update
-sudo apt-get install -y git python3 unzip wget curl openjdk-11-jdk openjdk-17-jdk clang-11 libc6-i386 lib32stdc++6 lib32z1
+sudo apt-get install -y git python3 unzip wget curl openjdk-11-jdk openjdk-17-jdk clang-11 lld-11 llvm-11-tools libc6-i386 lib32stdc++6 lib32z1
 
 # Ubuntu's clang-11 package installs /usr/bin/clang-11 but not an unversioned 'clang'.
 sudo ln -sf /usr/bin/clang-11 /usr/local/bin/clang
 if [ -x /usr/bin/clang++-11 ]; then
     sudo ln -sf /usr/bin/clang++-11 /usr/local/bin/clang++
+fi
+if [ -x /usr/bin/ld.lld-11 ]; then
+    sudo ln -sf /usr/bin/ld.lld-11 /usr/local/bin/ld.lld
+fi
+if [ -x /usr/bin/llvm-objcopy-11 ]; then
+    sudo ln -sf /usr/bin/llvm-objcopy-11 /usr/local/bin/llvm-objcopy
 fi
 # waf checks for an executable 'llvm-strip' during Android configure.
 if ! command -v llvm-strip >/dev/null 2>&1; then
