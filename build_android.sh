@@ -85,7 +85,7 @@ if [ "${SKIP_ASSETS:-0}" != "1" ]; then
 fi
 
 echo "=== Installed libraries ==="
-ls -lh "$SRCENG_OUT"/*.so
+find "$SRCENG_OUT" -maxdepth 3 -type f -name '*.so' -print0 | xargs -0 ls -lh 2>/dev/null | head -40 || true
 
 echo "=== Launch args (set by APK) ==="
 echo "-game insurgency +map training +exec ins_tutorial.cfg"
