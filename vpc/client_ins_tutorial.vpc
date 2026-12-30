@@ -22,9 +22,5 @@ $Project "Client (Ins Tutorial)"
 	{
 		$File "ins_tutorial_client.cpp"
 		$File "$SRCDIR\game\shared\ins_tutorial_shared.h"
-		$File "in_main.cpp"
-		$File "prediction.cpp"
-		$File "$SRCDIR\game\shared\gamemovement.cpp"
-		$File "$SRCDIR\game\shared\ammodef.cpp"
 	}
 }
